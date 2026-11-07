@@ -1087,7 +1087,7 @@ namespace chatllm::qwen::v3_5
         void before_generate(const GenerationConfig &gen_config) override;
         void prepare(const std::vector<int> &input_ids, const GenerationConfig &gen_config, const bool continuous) override;
         void set_tokenizer(BaseTokenizer *tokenizer) override;
-    ChunkInterceptor *get_interceptor(void) override { return &interceptor; }
+        ChunkInterceptor *get_interceptor(void) override { return &interceptor; }
     protected:
         bool generate_next_token(const std::vector<int> &input_ids, const GenerationConfig &gen_config, std::vector<float> &lm_logits) override;
     private:

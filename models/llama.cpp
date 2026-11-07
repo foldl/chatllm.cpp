@@ -320,7 +320,6 @@ namespace chatllm::llama::v3_1
         ChunkInterceptor::end();
     }
 
-    static class ToolCallingInterceptor interceptor;
 
     void init_llama3_freq_factors(std::vector<float> &freq_factors, int rope_dim,
                 float theta, float scaling_factor, float scaling_low_freq_factor, float scaling_high_freq_factor, int original_max_position_embeddings)
