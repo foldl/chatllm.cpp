@@ -1,6 +1,6 @@
 import std/[asynchttpserver, asyncdispatch, asyncnet]
 import std/[os, cmdline, strutils, strformat, json, tables, options, times, sequtils, parseutils, enumerate]
-import libchatllm, system_one
+import ../bindings/libchatllm, system_one
 
 type
     RequestHandler* = proc(request: Request) {.async gcsafe.}

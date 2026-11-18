@@ -1,7 +1,7 @@
 import std/[os, times, math, strutils, strformat, json, tables, options, times, sequtils, sugar, enumerate]
 import std/[sets]
 
-import libchatllm
+import ../bindings/libchatllm
 
 type
     DecisionCompiled* = ref object of RootObj

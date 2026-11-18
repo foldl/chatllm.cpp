@@ -1,5 +1,5 @@
 import std/[strformat, strutils, os, json]
-import libchatllm
+import ../bindings/libchatllm
 import packages/docutils/highlite, terminal
 
 proc show_help() =

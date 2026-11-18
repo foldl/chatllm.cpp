@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "libchatllm.h"
+#include "../bindings/libchatllm.h"
 
 static void chatllm_print(void *user_data, int print_type, const char *utf8_str)
 {

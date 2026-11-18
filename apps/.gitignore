@@ -1,0 +1,23 @@
+*.obj
+
+node_modules/
+
+# linux
+*.out
+*.so
+
+# windows
+*.dll
+*.lib
+*.exe
+*.o
+*.ppu
+*.a
+
+*.beam
+
+bugs.*
+bun.*
+cacert.*
+
+*.html.gz
