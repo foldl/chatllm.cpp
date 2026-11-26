@@ -323,8 +323,8 @@ namespace vision
             num_crops_h = std::min(max_num_crops, num_crops_h);
         }
 
-        const int crop_size_w = (width  + (num_crops_w - 1) / num_crops_w);
-        const int crop_size_h = (height + (num_crops_h - 1) / num_crops_h);
+        const int crop_size_w = (width  + num_crops_w - 1) / num_crops_w;
+        const int crop_size_h = (height + num_crops_h - 1) / num_crops_h;
 
         if (std::min(crop_size_w, crop_size_h) < min_crop_size)
             return;
@@ -586,7 +586,7 @@ namespace vision
             if (square_padded_size > 0)
             {
                 oss << " -compose Copy -gravity northwest";
-                oss << " -background back";
+                oss << " -background black";
                 oss << " -extent " << square_padded_size << "x" << square_padded_size;
             }
             oss << " -resize " << image_size << "x" << image_size << "!";
@@ -603,7 +603,7 @@ namespace vision
             if (square_padded_size > 0)
             {
                 oss << " -compose Copy -gravity northwest";
-                oss << " -background back";
+                oss << " -background black";
                 oss << " -extent " << square_padded_size << "x" << square_padded_size;
             }
             if (resized_width > 0)
