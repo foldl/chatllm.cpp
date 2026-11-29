@@ -250,6 +250,8 @@ class ModelType(Enum):
 
     Spark2_5        = 0x3030
 
+    Flint           = 0x3040
+
     BCE_Embedding           = 0x10000100
     BCE_ReRanker            = 0x10000101
     BGE_M3                  = 0x10000102
@@ -10647,6 +10649,112 @@ class Spark2_5Converter(BaseConverter):
             weight_names.remove('lm_head.weight')
         return weight_names
 
+class FlintConverter(BaseConverter):
+    MODEL_TYPE = ModelType.Flint
+
+    layer_is_swa = []
+    layer_use_rope = []
+    layer_sparse = []
+    has_lm_head = True
+
+    @staticmethod
+    def dump_config(f, config, ggml_type):
+        MAX_LAYERS = 128
+        assert not config.attention_bias
+        assert config.decoder_sparse_step == 1
+        assert config.mlp_only_layers is not None
+        assert not config.mtp_use_dedicated_embeddings
+        assert config.norm_topk_prob
+        assert not config.output_router_logits
+        assert config.router_score_function == 'sigmoid'
+        assert config.use_sliding_window
+
+        def is_swa(layer_idx):
+            if layer_idx >= config.num_hidden_layers: return 0
+            return 1 if config.layer_types[layer_idx] == "sliding_attention" else 0
+        def use_rope(layer_idx):
+            if layer_idx >= config.num_hidden_layers: return 0
+            return 0 if layer_idx in config.no_rope_layer_indices else 1
+        def is_sparse(layer_idx):
+            if config.num_experts <= 0: return 0
+            if layer_idx >= config.num_hidden_layers: return 0
+            if layer_idx in config.mlp_only_layers: return 0
+            return 1 if (layer_idx + 1) % config.decoder_sparse_step == 0 else 0
+
+        FlintConverter.layer_is_swa = [is_swa(i) for i in range(MAX_LAYERS)]
+        FlintConverter.layer_use_rope = [use_rope(i) for i in range(MAX_LAYERS)]
+        FlintConverter.layer_sparse = [is_sparse(i) for i in range(MAX_LAYERS)]
+
+        # emulate params for llama
+        dump_llama_like_config(f, config, ggml_type)
+
+        config_values = [
+            config.num_key_value_heads,
+            config.head_dim,
+            config.rope_theta,
+            config.moe_intermediate_size,
+            config.shared_expert_intermediate_size,
+            config.num_experts_per_tok,
+            config.num_experts,
+            config.sliding_window,
+            1 if config.tie_word_embeddings else 0,
+            config.router_aux_loss_coef,
+        ]
+        f.write(struct.pack("<iifiiiiiif", *config_values))
+        f.write(struct.pack("<" + "i" * len(FlintConverter.layer_is_swa), *FlintConverter.layer_is_swa))
+        f.write(struct.pack("<" + "i" * len(FlintConverter.layer_use_rope), *FlintConverter.layer_use_rope))
+        f.write(struct.pack("<" + "i" * len(FlintConverter.layer_sparse), *FlintConverter.layer_sparse))
+
+    @staticmethod
+    def get_weight_names(config):
+        txt_config = config
+
+        weight_names = ["model.embed_tokens.weight",
+                        "model.norm.weight"]
+
+        for i in range(config.num_hidden_layers):
+
+            if FlintConverter.layer_sparse[i]:
+                for j in range(config.num_experts):
+                    weight_names += [
+                        f"model.layers.{i}.mlp.experts.{j}.down_proj.weight",
+                        f"model.layers.{i}.mlp.experts.{j}.gate_proj.weight",
+                        f"model.layers.{i}.mlp.experts.{j}.up_proj.weight",
+                    ]
+
+                weight_names += [
+                    f"model.layers.{i}.mlp.gate.weight",
+                    f"model.layers.{i}.mlp.shared_expert.down_proj.weight",
+                    f"model.layers.{i}.mlp.shared_expert.gate_proj.weight",
+                    f"model.layers.{i}.mlp.shared_expert.up_proj.weight",
+                ]
+            else:
+                weight_names += [
+                    f"model.layers.{i}.mlp.down_proj.weight",
+                    f"model.layers.{i}.mlp.gate_proj.weight",
+                    f"model.layers.{i}.mlp.up_proj.weight",
+                ]
+
+            weight_names += [
+                f"model.layers.{i}.input_layernorm.weight",
+                f"model.layers.{i}.post_attention_layernorm.weight",
+                f"model.layers.{i}.self_attn.k_proj.weight",
+                f"model.layers.{i}.self_attn.k_norm.weight",
+                f"model.layers.{i}.self_attn.q_proj.weight",
+                f"model.layers.{i}.self_attn.q_norm.weight",
+                f"model.layers.{i}.self_attn.v_proj.weight",
+                f"model.layers.{i}.self_attn.o_proj.weight",
+                f"model.layers.{i}.self_attn.softmax_offset",
+            ]
+
+
+        if not txt_config.tie_word_embeddings:
+            weight_names += [
+                "lm_head.weight"
+            ]
+
+        return weight_names
+
 def convert_grok_1_base(args, vocab, ggml_type):
     def ffn_size(emb_size, widening_factor):
         _ffn_size = int(widening_factor * emb_size) * 2 // 3
@@ -11345,6 +11453,8 @@ def main():
         InstellaMoEConverter.convert(config, model_files, vocab, ggml_type, args.save_path)
     elif arch == 'Spark2_5ForCausalLM':
         Spark2_5Converter.convert(config, model_files, vocab, ggml_type, args.save_path)
+    elif arch == 'FlintForCausalLM':
+        FlintConverter.convert(config, model_files, vocab, ggml_type, args.save_path)
     elif arch == 'deepseek-r1-distill-qwen3':
         QWen3Converter.MODEL_TYPE = ModelType.DeepSeek_R1_Distill_QWen3
         QWen3Converter.convert(config, model_files, vocab, ggml_type, args.save_path)

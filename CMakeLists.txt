@@ -81,6 +81,7 @@ set(core_files src/backend.cpp
     models/ernie.cpp
     models/exaone.cpp
     models/falcon.cpp
+    models/flint.cpp
     models/gemma.cpp
     models/gemma4.cpp
     models/gigachat.cpp

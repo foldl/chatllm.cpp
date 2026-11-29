@@ -36,6 +36,7 @@ namespace chatllm
         RELU2,  // square . relu
         SWISH,
         SIGMOID,
+        SWIGLU,
     };
 
     namespace ggml

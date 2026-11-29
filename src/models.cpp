@@ -207,7 +207,7 @@ namespace chatllm
     }
 
     void inspect_tensor(ggml::tensor *tensor, const char *format, ...)
-    { //return;
+    { return;
         if (nullptr == dbg_ctx) return;
         if (tensor == nullptr) return;
 

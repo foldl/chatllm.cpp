@@ -488,6 +488,10 @@ namespace chatllm
             tensor = ggml_sigmoid(ctx->get_ctx(), input);
             ctx->cb_op_tensor(tensor);
             break;
+        case ActFunc::SWIGLU:
+            tensor = ggml_swiglu(ctx->get_ctx(), input);
+            ctx->cb_op_tensor(tensor);
+            break;
         default:
             CHATLLM_CHECK(false) << "not implemented act function: " << act;
             return NULL;

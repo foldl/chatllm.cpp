@@ -40,7 +40,7 @@ namespace chatllm
         virtual void append_sys_ending(std::vector<int> &ids) const;
         virtual void append_user_ending(int round_idx, std::vector<int> &ids) const;
         virtual void append_ai_ending(int round_idx, std::vector<int> &ids) const;
-    protected:
+    public:
         bool auto_add_bos = true;
     };
 }
